@@ -1,23 +1,33 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:lacasita/main.dart';
+import 'package:lacasita/models/pizza.dart';
+import 'package:lacasita/providers/cart_provider.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const LaCasitaApp());
+  test('Le panier regroupe les pizzas identiques et recalcule le total', () {
+    final cart = CartProvider();
+    addTearDown(cart.dispose);
+    const pizza = Pizza(
+      id: 'margarita',
+      name: 'Margarita',
+      category: 'Classiques',
+      ingredients: ['Tomate', 'Mozzarella'],
+      price: 10,
+      imageUrl: '',
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    cart.addItem(pizza);
+    cart.addItem(pizza);
+    cart.addItem(pizza.copyWith(selectedSupplements: ['Olives'], price: 11));
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(cart.items, hasLength(2));
+    expect(cart.itemCount, 3);
+    expect(cart.totalAmount, 31);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final original = cart.items.entries.singleWhere(
+      (entry) => entry.value.pizza.selectedSupplements.isEmpty,
+    );
+    cart.removeSingleItem(original.key);
+    expect(cart.itemCount, 2);
+    expect(cart.totalAmount, 21);
   });
 }
